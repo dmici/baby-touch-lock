@@ -38,6 +38,8 @@ object PreferencesManager {
     private const val PREF_PIN_HASH = "pref_pin_hash"
     private const val PREF_PIN_SALT = "pref_pin_salt"
     private const val PREF_PIN_LENGTH = "pref_pin_length"
+    private const val PREF_REMOTE_ENABLED = "pref_remote_control_enabled"
+    private const val PREF_REMOTE_TOKEN = "pref_remote_control_token"
 
     const val PIN_MIN_LENGTH = 3
     const val PIN_MAX_LENGTH = 8
@@ -151,5 +153,58 @@ object PreferencesManager {
     fun setTileAdded(context: Context, added: Boolean) {
         getPrefs(context).edit().putBoolean(PREF_TILE_ADDED, added).apply()
     }
-}
 
+    /**
+     * Checks if remote control via broadcast intents (Tasker, Home Assistant, ...) is enabled.
+     * Default: false (disabled).
+     */
+    fun isRemoteControlEnabled(context: Context): Boolean {
+        val prefs = getPrefs(context)
+        return prefs.getBoolean(PREF_REMOTE_ENABLED, false) && !prefs.getString(PREF_REMOTE_TOKEN, null).isNullOrEmpty()
+    }
+
+    /**
+     * Enables remote control, generating a new random token if none exists yet.
+     */
+    fun enableRemoteControl(context: Context): String {
+        val token = getRemoteToken(context) ?: regenerateRemoteToken(context)
+        getPrefs(context).edit().putBoolean(PREF_REMOTE_ENABLED, true).apply()
+        return token
+    }
+
+    /**
+     * Disables remote control and erases the token, so a later re-enable issues a fresh one.
+     */
+    fun disableRemoteControl(context: Context) {
+        getPrefs(context).edit()
+            .putBoolean(PREF_REMOTE_ENABLED, false)
+            .remove(PREF_REMOTE_TOKEN)
+            .apply()
+    }
+
+    /**
+     * The current remote control token, or null if none was generated.
+     */
+    fun getRemoteToken(context: Context): String? {
+        return getPrefs(context).getString(PREF_REMOTE_TOKEN, null)
+    }
+
+    /**
+     * Generates and stores a new random 128-bit token (hex), invalidating the previous one.
+     */
+    fun regenerateRemoteToken(context: Context): String {
+        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val token = bytes.joinToString("") { "%02x".format(it) }
+        getPrefs(context).edit().putString(PREF_REMOTE_TOKEN, token).apply()
+        return token
+    }
+
+    /**
+     * Verifies a token received from an external intent in constant time.
+     */
+    fun verifyRemoteToken(context: Context, token: String?): Boolean {
+        if (token.isNullOrEmpty() || !isRemoteControlEnabled(context)) return false
+        val expected = getRemoteToken(context) ?: return false
+        return MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), token.toByteArray(Charsets.UTF_8))
+    }
+}

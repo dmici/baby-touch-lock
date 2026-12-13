@@ -79,6 +79,31 @@ Install from **Google Play**, **F-Droid** (recommended for automatic updates), o
 
 ---
 
+### 🤖 Remote Control (optional)
+
+Automation apps such as Tasker, MacroDroid or the Home Assistant Companion app can lock and unlock the screen.
+It is **off by default**. Turn on **Remote Control** in the app to get a secret token, then send a broadcast:
+
+| Action | Effect |
+| --- | --- |
+| `com.babytouchlock.LOCK` | Locks the screen |
+| `com.babytouchlock.UNLOCK` | Unlocks the screen |
+| `com.babytouchlock.TOGGLE` | Switches between the two |
+
+Target package `com.babytouchlock`, with a string extra `token` holding your token. Broadcasts without the right token are ignored, and a remote unlock does not ask for the PIN.
+
+Example from Home Assistant (Companion app on the device):
+
+```yaml
+action: notify.mobile_app_<device>
+data:
+  message: command_broadcast_intent
+  data:
+    intent_package_name: com.babytouchlock
+    intent_action: com.babytouchlock.TOGGLE
+    intent_extras: "token:<your token>"
+```
+
 ## 🛠️ Build
 
 ### Compatibility & Requirements
