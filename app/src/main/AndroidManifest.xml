@@ -77,6 +77,17 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
+        <!-- Optional remote control for automation apps (disabled by default, token-protected) -->
+        <receiver
+            android:name=".RemoteControlReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.babytouchlock.LOCK" />
+                <action android:name="com.babytouchlock.UNLOCK" />
+                <action android:name="com.babytouchlock.TOGGLE" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

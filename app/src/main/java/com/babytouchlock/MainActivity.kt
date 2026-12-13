@@ -20,6 +20,8 @@
 
 package com.babytouchlock
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Build
@@ -51,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         setupVolumeSwitch()
         setupPowerWakeSwitch()
         setupPinSwitch()
+        setupRemoteSwitch()
         setupButtons()
         checkPermissionsUI()
     }
@@ -116,6 +119,56 @@ class MainActivity : AppCompatActivity() {
         val enabled = PreferencesManager.isPinEnabled(this)
         setPinSwitchChecked(enabled)
         binding.tvChangePin.visibility = if (enabled) View.VISIBLE else View.GONE
+    }
+
+    private val remoteSwitchListener = CompoundButton.OnCheckedChangeListener { _, isChecked ->
+        if (isChecked) {
+            PreferencesManager.enableRemoteControl(this)
+            updateRemoteUI()
+            showRemoteTokenDialog()
+        } else {
+            PreferencesManager.disableRemoteControl(this)
+            updateRemoteUI()
+            showSettingToast(R.string.remote_switch_label, false)
+        }
+    }
+
+    private fun setupRemoteSwitch() {
+        updateRemoteUI()
+        binding.switchRemoteControl.setOnCheckedChangeListener(remoteSwitchListener)
+        binding.tvRemoteToken.setOnClickListener { showRemoteTokenDialog() }
+    }
+
+    private fun updateRemoteUI() {
+        val enabled = PreferencesManager.isRemoteControlEnabled(this)
+        binding.switchRemoteControl.setOnCheckedChangeListener(null)
+        binding.switchRemoteControl.isChecked = enabled
+        binding.switchRemoteControl.setOnCheckedChangeListener(remoteSwitchListener)
+        binding.tvRemoteToken.visibility = if (enabled) View.VISIBLE else View.GONE
+    }
+
+    /**
+     * Shows the remote control token with Copy and New token actions.
+     */
+    private fun showRemoteTokenDialog() {
+        val token = PreferencesManager.getRemoteToken(this) ?: return
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.remote_token_dialog_title)
+            .setMessage(getString(R.string.remote_token_dialog_message, packageName, token))
+            .setPositiveButton(R.string.remote_copy) { _, _ ->
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.remote_token_dialog_title), token))
+                Toast.makeText(this, R.string.remote_copied_toast, Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(R.string.remote_regenerate) { _, _ ->
+                PreferencesManager.regenerateRemoteToken(this)
+                Toast.makeText(this, R.string.remote_regenerated_toast, Toast.LENGTH_LONG).show()
+                showRemoteTokenDialog()
+            }
+            .setNegativeButton(R.string.remote_close, null)
+            .create()
+        dialog.show()
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)?.setTextIsSelectable(true)
     }
 
     private fun showSettingToast(labelRes: Int, isOn: Boolean) {

@@ -91,4 +91,16 @@
     <string name="pin_pad_title">Enter PIN</string>
     <string name="pin_cancel_description">Cancel</string>
     <string name="pin_delete_description">Delete</string>
+
+    <!-- Remote control (automation apps) -->
+    <string name="remote_switch_label">Remote Control</string>
+    <string name="remote_switch_desc">Lets automation apps (Tasker, Home Assistant…) lock and unlock with a secret token</string>
+    <string name="remote_show_token">Show token</string>
+    <string name="remote_token_dialog_title">Remote control token</string>
+    <string name="remote_token_dialog_message">Send a broadcast with action com.babytouchlock.LOCK, UNLOCK or TOGGLE, package %1$s, and this value in the string extra \"token\":\n\n%2$s\n\nKeep it private: anyone with the token can lock or unlock the screen.</string>
+    <string name="remote_copy">Copy</string>
+    <string name="remote_regenerate">New token</string>
+    <string name="remote_close">Close</string>
+    <string name="remote_copied_toast">Token copied</string>
+    <string name="remote_regenerated_toast">New token created. Update your automations.</string>
 </resources>
